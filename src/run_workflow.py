@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 import process_race_entry as manual
 from series_compiler import compile_series
+from personal_handicap import compile_personal_handicap
 
 def run_command(command):
 
@@ -524,6 +525,113 @@ def generate_final_standings():
     )
 
 
+def compile_series_menu():
+
+    print(
+        "\nSeries type:"
+    )
+
+    print(
+        "1 - Handicap"
+    )
+
+    print(
+        "2 - Pursuit"
+    )
+
+    print(
+        "3 - Personal Handicap"
+    )
+
+    choice = input(
+        "\nSelect series type: "
+    ).strip()
+
+    if choice in [
+        "1",
+        "2",
+    ]:
+
+        #
+        # Existing standard series compiler.
+        #
+        compile_series()
+        return
+
+    if choice != "3":
+
+        print(
+            "\nInvalid series type."
+        )
+
+        return
+
+    print(
+        "\n====================================="
+    )
+
+    print(
+        "   Compile Personal Handicap"
+    )
+
+    print(
+        "====================================="
+    )
+
+    series_name = input(
+        "\nSeries name: "
+    ).strip()
+
+    start_date = datetime.strptime(
+        input(
+            "\nStart date "
+            "(DD/MM/YYYY): "
+        ),
+        "%d/%m/%Y",
+    ).date()
+
+    end_date = datetime.strptime(
+        input(
+            "End date "
+            "(DD/MM/YYYY): "
+        ),
+        "%d/%m/%Y",
+    ).date()
+
+    if end_date < start_date:
+
+        print(
+            "\nEnd date cannot be "
+            "before start date."
+        )
+
+        return
+
+    safe_name = (
+        series_name
+        .replace(
+            " ",
+            "_"
+        )
+    )
+
+    output_path = (
+        Path(
+            "results/Series"
+        )
+        /
+        f"{safe_name}.xlsx"
+    )
+
+    compile_personal_handicap(
+        start_date=start_date,
+        end_date=end_date,
+        results_dir="results",
+        output_path=output_path,
+        sundays_only=True,
+    )
+
+
 if __name__ == "__main__":
 
     while True:
@@ -609,7 +717,7 @@ if __name__ == "__main__":
 
         elif choice == "5":
 
-            compile_series()
+            compile_series_menu()
 
         elif choice == "6":
 

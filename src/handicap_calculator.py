@@ -1,6 +1,25 @@
 import pandas as pd
 
 
+def calculate_corrected_time(
+    adjusted_elapsed_time,
+    py_value,
+):
+    """
+    Calculate handicap corrected time from an already
+    lap-adjusted elapsed time and a Portsmouth Yardstick.
+
+    The time may be a pandas Timedelta, Excel day fraction,
+    or another numeric time representation. The output keeps
+    the corresponding time representation.
+    """
+    return (
+        adjusted_elapsed_time
+        * 1000
+        / py_value
+    )
+
+
 def calculate_handicap(
     race_excel_path,
     py_csv_path,
@@ -167,11 +186,14 @@ def calculate_handicap(
     
 
     finished_df["corrected_time"] = (
-        finished_df["adjusted_elapsed_time"]
-        *
-        1000
-        /
-        finished_df["py"]
+        calculate_corrected_time(
+            finished_df[
+                "adjusted_elapsed_time"
+            ],
+            finished_df[
+                "py"
+            ],
+        )
     )
 
     finished_df["corrected_position"] = (
