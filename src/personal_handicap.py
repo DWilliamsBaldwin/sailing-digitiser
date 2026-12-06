@@ -25,6 +25,7 @@ EXCLUDED_STATUSES = {
     "DNS",
     "DNF",
     "RET",
+    "DSQ",
 }
 
 
@@ -950,6 +951,7 @@ def build_personal_standings(
                 "RET",
                 "DNF",
                 "DNS",
+                "DSQ",
             ]:
                 text = (
                     f"{score} {status}"

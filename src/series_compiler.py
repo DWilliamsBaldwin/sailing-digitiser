@@ -819,6 +819,7 @@ def compile_series():
                 "RET",
                 "DNF",
                 "DNS",
+                "DSQ",
             ]:
 
                 text = (

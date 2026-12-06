@@ -8,6 +8,8 @@ from pathlib import Path
 import process_race_entry as manual
 from series_compiler import compile_series
 from personal_handicap import compile_personal_handicap
+from fleet_championships import load_championship_config, load_championship_eligibility, build_championship_dashboard, discover_championship_races
+from championship_dashboard_html import write_championship_dashboard_html
 
 def run_command(command):
 
@@ -141,6 +143,7 @@ def build_pursuit_results(
         "DNF",
         "DNS",
         "RET",
+        "DSQ",
     ]
 
     special_mask = (
@@ -214,21 +217,21 @@ def process_race(race_num):
     validation_file = (
         f"output/{race_name}_validation.xlsx"
     )
-    
+
     race_workbook = (
         f"output/{race_name}.xlsx"
     )
-    
+
     race_results_file = (
         f"output/{race_name}_results.xlsx"
     )
 
     if mode == "OCR":
-    
+
             image_file = input(
                 f"Path to Race {race_num} image: "
             ).strip()
-        
+
             expected_sails = input(
                 "Expected sail numbers "
                 "(comma separated): "
@@ -246,26 +249,26 @@ def process_race(race_num):
                     expected_sails,
                 ]
             )
-    
+
     else:
-    
+
         sailors_df = (
             manual.load_sailors()
         )
-    
+
         fleet = (
             manual.build_fleet(
                 sailors_df
             )
         )
-    
+
         results_df = (
             manual.enter_results(
                 fleet,
                 race_type,
             )
         )
-    
+
         manual.write_validation_file(
             results_df,
             race_name,
@@ -329,7 +332,7 @@ def process_race(race_num):
         print(
             "\nPreparing pursuit race results..."
         )
-    
+
         build_pursuit_results(
             race_workbook,
             race_results_file,
@@ -631,52 +634,115 @@ def compile_series_menu():
         sundays_only=True,
     )
 
+def compile_championship_dashboard():
+
+    print("\nCompile Championship Dashboard")
+    print("1 - Synthetic test")
+    print("2 - Real championship results")
+
+    choice = input("\nSelect mode: ").strip()
+
+    if choice == "1":
+        results_dir = Path(
+            "tests/fixtures/championships/results"
+        )
+        sailors_file = Path(
+            "tests/fixtures/championships/reference/sailors.csv"
+        )
+
+    elif choice == "2":
+        results_dir = Path("results")
+        sailors_file = Path(
+            "data/reference/sailors.csv"
+        )
+
+    else:
+        print("Invalid selection.")
+        return
+
+    config = load_championship_config()
+
+    print("\nSaved championship periods:")
+
+    for name, period in config["periods"].items():
+        print(
+            f"  {name}: "
+            f"{period['start']} to {period['end']}"
+        )
+
+    overall = config["periods"]["overall"]
+
+    from datetime import date
+
+    start = date.fromisoformat(overall["start"])
+    end = date.fromisoformat(overall["end"])
+
+    race_files = []
+
+    for race_type in ("HAND", "PURS"):
+        race_files.extend(
+            discover_championship_races(
+                results_dir,
+                start,
+                end,
+                race_type,
+            )
+        )
+
+    print(
+        f"\nOverall race workbooks: {len(race_files)}"
+    )
+
+    if not race_files:
+        print(
+            "No matching championship races found. "
+            "Nothing generated."
+        )
+        return
+
+    eligibility = load_championship_eligibility(
+        sailors_file,
+        config,
+    )
+
+    dashboard = build_championship_dashboard(
+        config,
+        results_dir,
+        eligibility,
+        include_personal=False,
+    )
+
+    output = Path(
+        "results/Championships"
+    ) / (
+        f"WFSC_Championships_"
+        f"{config['season']}_preview.html"
+    )
+
+    write_championship_dashboard_html(
+        dashboard,
+        output,
+    )
+
+    print(f"\nDashboard saved: {output}")
 
 if __name__ == "__main__":
 
     while True:
 
-        print(
-            "\n====================================="
-        )
+        print("\n=====================================")
+        print("      Sailing Digitiser")
+        print("=====================================")
 
-        print(
-            "      Sailing Digitiser"
-        )
+        print("\n1 - Process a Race")
+        print("2 - Generate Final Standings")
+        print("3 - Rebuild Existing Race")
+        print("4 - Rebuild Existing Results")
+        print("5 - Compile New Series")
+        print("6 - Compile Championship Dashboard")
+        print("7 - Exit")
 
-        print(
-            "====================================="
-        )
-
-        print(
-            "\n1 - Process a Race"
-        )
-
-        print(
-            "2 - Generate Final Standings"
-        )
-
-        print(
-            "3 - Rebuild Existing Race"
-        )
-
-        print(
-            "4 - Rebuild Existing Results"
-        )
-
-        print(
-            "5 - Compile New Series"
-        )
-
-        print(
-            "6 - Exit"
-        )
-
-
-
-        choice = input(
-            "\nSelect option: "
-        ).strip()
+        choice = input("\nSelect option: ").strip()
 
         if choice == "1":
 
@@ -685,9 +751,7 @@ if __name__ == "__main__":
             ).strip()
 
             try:
-                race_num = int(
-                    race_num_input
-                )
+                race_num = int(race_num_input)
 
                 if race_num < 1:
                     raise ValueError
@@ -699,36 +763,26 @@ if __name__ == "__main__":
                 )
                 continue
 
-            process_race(
-                race_num
-            )
+            process_race(race_num)
 
         elif choice == "2":
-
             generate_final_standings()
 
         elif choice == "3":
-
             rebuild_existing_race()
 
         elif choice == "4":
-
             rebuild_existing_results()
 
         elif choice == "5":
-
             compile_series_menu()
 
         elif choice == "6":
+            compile_championship_dashboard()
 
-            print(
-                "\nGoodbye."
-            )
-
+        elif choice == "7":
+            print("\nGoodbye.")
             break
 
         else:
-
-            print(
-                "\nInvalid option."
-            )
+            print("\nInvalid option.")

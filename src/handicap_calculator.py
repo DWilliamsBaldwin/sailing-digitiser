@@ -92,6 +92,7 @@ def calculate_handicap(
         "DNF",
         "DNS",
         "RET",
+        "DSQ",
     ]
 
     finished_df = df[

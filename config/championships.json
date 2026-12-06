@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "season": 2027,
+  "scoring_mode": "boat",
+  "scoring_rules": {
+  "appendix_a5": "A5.3"
+  },
+  "sundays_only": true,
+  "discard_profiles": {
+    "standard": {
+      "type": "formula",
+      "rule": "floor_one_third"
+    },
+    "trophy_day": {
+      "type": "sailwave_profile",
+      "values": [0, 0, 1]
+    }
+  },
+  "periods": {
+    "overall": {
+      "start": "2027-04-01",
+      "end": "2027-10-31",
+      "discard_profile": "standard"
+    },
+    "spring": {
+      "start": "2027-04-01",
+      "end": "2027-06-30",
+      "discard_profile": "standard"
+    },
+    "autumn": {
+      "start": "2027-08-01",
+      "end": "2027-10-31",
+      "discard_profile": "standard"
+    }
+  },
+  "fleets": {
+    "albacore": [
+      "ALBACORE"
+    ],
+    "comet": [
+      "COMET"
+    ],
+    "enterprise": [
+      "ENTERPRISE"
+    ],
+    "gp14": [
+      "GP14"
+    ],
+    "laser": [
+      "LASER",
+      "LASER RADIAL",
+      "LASER 4.7",
+      "ILCA 4",
+      "ILCA 6",
+      "ILCA 7"
+    ],
+    "supernova": [
+      "SUPERNOVA"
+    ]
+  },
+  "eligibility_columns": {
+    "women": "Womens_Eligible",
+    "junior": "Junior_Eligible"
+  },
+  "special_competitions": {
+    "winter": {
+      "title": "Winter Series",
+      "start": "2026-11-01",
+      "end": "2026-12-31",
+      "race_type": "HAND",
+      "discard_profile": "standard"
+    },
+    "penguins": {
+      "title": "Penguins",
+      "start": "2027-01-01",
+      "end": "2027-03-31",
+      "race_type": "PURS",
+      "discard_profile": "standard"
+    },
+    "handicap_trophy": {
+      "title": "Handicap Trophy Day",
+      "race_type": "HAND",
+      "dates": [],
+      "discard_profile": "trophy_day"
+    },
+    "pursuit_trophy": {
+      "title": "Pursuit Trophy Day",
+      "race_type": "PURS",
+      "dates": [],
+      "discard_profile": "trophy_day"
+    }
+  }
+}

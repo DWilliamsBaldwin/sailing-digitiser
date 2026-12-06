@@ -211,13 +211,14 @@ def enter_results(
 
             result = input(
                 "Finishing position "
-                "(1, 2, 3..., DNF, DNS or RET): "
+                "(1, 2, 3..., DNF, DNS, RET or DSQ): "
             ).strip().upper()
 
             if result in [
                 "DNF",
                 "DNS",
                 "RET",
+                "DSQ",
             ]:
 
                 position = ""
@@ -277,7 +278,7 @@ def enter_results(
         #
         elapsed = input(
             "Elapsed time "
-            "(MM:SS, DNF, DNS or RET): "
+            "(MM:SS, DNF, DNS, RET or DSQ): "
         ).strip().upper()
 
         if "." in elapsed:
@@ -291,6 +292,7 @@ def enter_results(
             "DNF",
             "DNS",
             "RET",
+                "DSQ",
         ]:
 
             rows.append(
