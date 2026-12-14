@@ -32,6 +32,152 @@ DEFAULT_CONFIG = Path(
     "config/championships.json"
 )
 
+MULTI_BOAT_HELMS_CSV = Path(
+    "data/reference/multi_boat_helms.csv"
+)
+
+
+def load_multi_boat_helms(
+    csv_path=MULTI_BOAT_HELMS_CSV,
+):
+    """
+    Map CompetitorIDs to a stable helm identity.
+
+    All IDs belonging to the same helm resolve
+    to the first CompetitorID in that CSV row.
+    """
+    df = pd.read_csv(
+        csv_path,
+        dtype=str,
+    ).fillna("")
+
+    required = {
+        "Name",
+        "CompetitorID1",
+        "CompetitorID2",
+        "CompetitorID3",
+    }
+
+    missing = required - set(df.columns)
+
+    if missing:
+        raise ValueError(
+            f"Missing multi-boat columns: {sorted(missing)}"
+        )
+
+    lookup = {}
+
+    for _, row in df.iterrows():
+        primary_id = row["CompetitorID1"].strip()
+
+        if not primary_id:
+            raise ValueError(
+                "Multi-boat helm has no primary CompetitorID"
+            )
+
+        for column in (
+            "CompetitorID1",
+            "CompetitorID2",
+            "CompetitorID3",
+        ):
+            competitor_id = row[column].strip()
+
+            if not competitor_id:
+                continue
+
+            if competitor_id in lookup:
+                raise ValueError(
+                    f"Duplicate multi-boat ID: {competitor_id}"
+                )
+
+            lookup[competitor_id] = primary_id
+
+    return lookup
+
+def load_wednesday_fleet_membership(
+    sailors_csv="data/reference/sailors.csv",
+    multi_boat_lookup=None,
+):
+    """
+    Load Wednesday Gold, Silver and Bronze membership.
+
+    Membership follows the helm across multiple boats.
+    Conflicting classifications raise an error.
+    """
+    if multi_boat_lookup is None:
+        multi_boat_lookup = load_multi_boat_helms()
+
+    df = pd.read_csv(
+        sailors_csv,
+        dtype=str,
+    ).fillna("")
+
+    df.columns = df.columns.str.strip()
+
+    required = {
+        "CompetitorID",
+        "Wed Fleet",
+    }
+
+    missing = required - set(df.columns)
+
+    if missing:
+        raise ValueError(
+            f"Missing Wednesday fleet columns: {sorted(missing)}"
+        )
+
+    fleet_codes = {
+        "G": "gold",
+        "S": "silver",
+        "B": "bronze",
+    }
+
+    helm_fleets = {}
+    competitor_fleets = {}
+
+    for _, row in df.iterrows():
+
+        competitor_id = str(
+            row["CompetitorID"]
+        ).strip()
+
+        fleet_code = str(
+            row["Wed Fleet"]
+        ).strip().upper()
+
+        if not competitor_id:
+            raise ValueError(
+                "Blank CompetitorID in sailors.csv"
+            )
+
+        if fleet_code not in fleet_codes:
+            raise ValueError(
+                f"Invalid Wednesday Fleet '{fleet_code}' "
+                f"for {competitor_id}"
+            )
+
+        helm_id = multi_boat_lookup.get(
+            competitor_id,
+            competitor_id,
+        )
+
+        fleet_name = fleet_codes[fleet_code]
+
+        if helm_id in helm_fleets:
+
+            if helm_fleets[helm_id] != fleet_name:
+                raise ValueError(
+                    f"Conflicting Wednesday fleets for "
+                    f"helm {helm_id}: "
+                    f"{helm_fleets[helm_id]} and {fleet_name}"
+                )
+
+        else:
+            helm_fleets[helm_id] = fleet_name
+
+        competitor_fleets[competitor_id] = fleet_name
+
+    return competitor_fleets
 
 def load_championship_config(
     config_path=DEFAULT_CONFIG,
@@ -175,6 +321,7 @@ def discover_championship_races(
     end_date,
     race_type,
     sundays_only=True,
+    wednesdays_only=False,
 ):
     """
     Discover archived race results within a date range.
@@ -224,6 +371,12 @@ def discover_championship_races(
         if (
             sundays_only
             and race_date.weekday() != 6
+        ):
+            continue
+
+        if (
+            wednesdays_only
+            and race_date.weekday() != 2
         ):
             continue
 
@@ -326,12 +479,16 @@ def load_championship_eligibility(
             f"Missing eligibility columns: {missing}"
         )
 
-    df["helm_key"] = (
-        df["Helm Name"]
-        .fillna("")
-        .astype(str)
-        .str.strip()
-        .str.casefold()
+    multi_boat_lookup = load_multi_boat_helms()
+
+    df["helm_key"] = df.apply(
+        lambda row: multi_boat_lookup.get(
+            str(row["CompetitorID"]).strip(),
+            " ".join(
+                str(row["Helm Name"]).strip().split()
+            ).casefold(),
+        ),
+        axis=1,
     )
 
     for category in [
@@ -447,10 +604,79 @@ def calculate_fleet_positions(
 
     return result
 
+def calculate_wednesday_fleet_positions(
+    race_df,
+    competitor_fleets,
+):
+    """
+    Calculate finishing positions separately
+    within Wednesday Gold, Silver and Bronze.
+
+    Original corrected_position is preserved.
+    """
+    result = race_df.copy()
+
+    result["wednesday_fleet"] = (
+        result["competitor_id"]
+        .fillna("")
+        .astype(str)
+        .str.strip()
+        .map(competitor_fleets)
+    )
+
+    missing = result[
+        result["wednesday_fleet"].isna()
+    ]
+
+    if not missing.empty:
+        raise ValueError(
+            "Wednesday fleet classification missing for: "
+            f"{missing['competitor_id'].tolist()}"
+        )
+
+    result["fleet_position"] = pd.NA
+
+    for fleet_name, group in result.groupby(
+        "wednesday_fleet"
+    ):
+
+        valid = group[
+            ~group["race_status"]
+            .fillna("")
+            .astype(str)
+            .str.upper()
+            .isin([
+                "DNC",
+                "DNF",
+                "DNS",
+                "RET",
+                "DSQ",
+            ])
+        ].copy()
+
+        valid.sort_values(
+            "corrected_position",
+            inplace=True,
+        )
+
+        positions = pd.Series(
+            range(1, len(valid) + 1),
+            index=valid.index,
+        )
+
+        result.loc[
+            valid.index,
+            "fleet_position",
+        ] = positions
+
+    return result
+
 def get_championship_identity(
     row,
     championship,
     config,
+    multi_boat_lookup=None,
+    scoring_mode_override=None,
 ):
     """
     Return the identity used to combine race results
@@ -466,21 +692,29 @@ def get_championship_identity(
         "junior",
     }
 
-    if championship == "personal_handicap":
+    if scoring_mode_override is not None:
+        mode = scoring_mode_override
+    elif championship == "personal_handicap":
         mode = "boat"
-
     elif championship in helm_based:
         mode = "helm"
-
     else:
-        mode = config[
-            "scoring_mode"
-        ]
+        mode = config["scoring_mode"]
+
+    competitor_id = str(
+        row["competitor_id"]
+    ).strip()
 
     if mode == "boat":
-        return str(
-            row["competitor_id"]
-        ).strip()
+        return competitor_id
+
+    if multi_boat_lookup:
+        mapped_id = multi_boat_lookup.get(
+            competitor_id
+        )
+
+        if mapped_id:
+            return mapped_id
 
     helm = str(
         row["helm"]
@@ -637,16 +871,16 @@ def select_eligible_championship_entries(
 
     result = race_df.copy()
 
-    result["helm_key"] = (
-        result["helm"]
-        .fillna("")
-        .astype(str)
-        .apply(
-            lambda value:
-                " ".join(
-                    value.strip().split()
-                ).casefold()
-        )
+    multi_boat_lookup = load_multi_boat_helms()
+
+    result["helm_key"] = result.apply(
+        lambda row: multi_boat_lookup.get(
+            str(row["competitor_id"]).strip(),
+            " ".join(
+                str(row["helm"]).strip().split()
+            ).casefold(),
+        ),
+        axis=1,
     )
 
     return result[
@@ -657,12 +891,58 @@ def select_eligible_championship_entries(
         )
     ].copy()
 
+def validate_championship_standings(
+    standings,
+    fleet_name,
+    config,
+    scoring_mode_override=None,
+):
+    """
+    Ensure championship identities are unique.
+    Boat-based championships may contain
+    multiple entries for the same helm.
+    """
+
+    helm_based = {
+        "laser",
+        "women",
+        "junior",
+    }
+
+    if scoring_mode_override is not None:
+        mode = scoring_mode_override
+    elif fleet_name == "personal_handicap":
+        mode = "boat"
+    elif fleet_name in helm_based:
+        mode = "helm"
+    else:
+        mode = config["scoring_mode"]
+
+    if mode != "helm":
+        return
+
+    duplicates = standings[
+        standings["identity"].duplicated(
+            keep=False
+        )
+    ]
+
+    if not duplicates.empty:
+        raise ValueError(
+            f"Duplicate helm identities in "
+            f"{fleet_name} championship:\n"
+            f"{duplicates[['identity', 'Helm']]}"
+        )
+
 def build_fleet_championship_standings(
     race_files,
     fleet_name,
     config,
     discard_profile="standard",
     eligibility_df=None,
+    wednesday_fleets=None,
+    scoring_mode_override=None,
+    multi_boat_lookup=None,
 ):
     """
     Build one fleet championship from archived race results.
@@ -674,11 +954,30 @@ def build_fleet_championship_standings(
     race_data = []
     metadata = {}
 
+    if multi_boat_lookup is None:
+        multi_boat_lookup = load_multi_boat_helms()
+
     for race_date, race_number, path in race_files:
 
         df = pd.read_excel(path)
 
-        if fleet_name in ("women", "junior"):
+        if fleet_name in ("gold", "silver", "bronze"):
+
+            if wednesday_fleets is None:
+                raise ValueError(
+                    "Wednesday fleet membership required"
+                )
+
+            df = calculate_wednesday_fleet_positions(
+                df,
+                wednesday_fleets,
+            )
+
+            fleet = df[
+                df["wednesday_fleet"] == fleet_name
+            ].copy()
+
+        elif fleet_name in ("women", "junior"):
             if eligibility_df is None:
                 raise ValueError("Eligibility reference required")
             fleet = select_eligible_championship_entries(df, fleet_name, eligibility_df)
@@ -709,6 +1008,8 @@ def build_fleet_championship_standings(
                 row,
                 fleet_name,
                 config,
+                multi_boat_lookup,
+                scoring_mode_override,
             )
 
             if identity not in metadata:
@@ -757,6 +1058,8 @@ def build_fleet_championship_standings(
                             row,
                             fleet_name,
                             config,
+                            multi_boat_lookup,
+                            scoring_mode_override,
                         ) == identity,
                     axis=1,
                 )
@@ -767,6 +1070,13 @@ def build_fleet_championship_standings(
                 scores.append(dnc_score)
                 statuses.append("DNC")
                 continue
+
+            if len(matching) > 1:
+                raise ValueError(
+                    f"Multiple entries for helm {identity} "
+                    f"in {label} ({fleet_name} championship). "
+                    "Check the race results and multi-boat mapping."
+                )
 
             row = matching.iloc[0]
 
@@ -866,6 +1176,13 @@ def build_fleet_championship_standings(
         0,
         "Pos.",
         range(1, len(standings) + 1),
+    )
+
+    validate_championship_standings(
+        standings,
+        fleet_name,
+        config,
+        scoring_mode_override,
     )
 
     return standings, {
@@ -1197,11 +1514,106 @@ def compile_special_competitions(
 
     return compiled
 
+def compile_wednesday_championships(
+    config,
+    results_dir,
+    sailors_csv="data/reference/sailors.csv",
+    multi_boat_lookup=None,
+    ):
+    """
+    Compile Wednesday Pursuit, Gold, Silver
+    and Bronze championships.
+
+    All four use archived WEDS race results.
+    """
+    from datetime import date
+
+    wed_config = config["wednesday"]
+
+    if multi_boat_lookup is None:
+        multi_boat_lookup = load_multi_boat_helms()
+
+    start_date = date.fromisoformat(
+        wed_config["start"]
+    )
+
+    end_date = date.fromisoformat(
+        wed_config["end"]
+    )
+
+    races = discover_championship_races(
+        results_dir,
+        start_date,
+        end_date,
+        wed_config["race_type"],
+        sundays_only=False,
+        wednesdays_only=True,
+    )
+
+    if not races:
+        return {}
+
+    competitor_fleets = (
+        load_wednesday_fleet_membership(
+            sailors_csv,
+            multi_boat_lookup=multi_boat_lookup,
+        )
+    )
+
+    championships = {
+        "pursuit": {
+            "fleet_name": "all",
+            "scoring_mode": wed_config[
+                "overall_scoring_mode"
+            ],
+        },
+        "gold": {
+            "fleet_name": "gold",
+            "scoring_mode": "helm",
+        },
+        "silver": {
+            "fleet_name": "silver",
+            "scoring_mode": "helm",
+        },
+        "bronze": {
+            "fleet_name": "bronze",
+            "scoring_mode": "helm",
+        },
+    }
+
+    compiled = {}
+
+    for name, settings in championships.items():
+
+        standings, summary = (
+            build_fleet_championship_standings(
+                races,
+                settings["fleet_name"],
+                config,
+                discard_profile=wed_config[
+                    "discard_profile"
+                ],
+                wednesday_fleets=competitor_fleets,
+                scoring_mode_override=settings[
+                    "scoring_mode"
+                ],
+                multi_boat_lookup=multi_boat_lookup,
+            )
+        )
+
+        compiled[name] = {
+            "standings": standings,
+            "summary": summary,
+        }
+
+    return compiled
+
 def build_championship_dashboard(
     config,
     results_dir,
     eligibility_df,
     include_personal=False,
+    sailors_csv="data/reference/sailors.csv",
 ):
     """
     Assemble championship standings for the dashboard.
@@ -1213,6 +1625,7 @@ def build_championship_dashboard(
     dashboard = {
         "season": config["season"],
         "periods": {},
+        "wednesday": {},
         "special": {},
     }
 
@@ -1251,6 +1664,17 @@ def build_championship_dashboard(
         dashboard["periods"][
             "overall"
         ]["personal_handicap"] = personal
+
+    #
+    # Wednesday Pursuit, Gold, Silver and Bronze.
+    #
+    dashboard["wednesday"] = (
+        compile_wednesday_championships(
+            config,
+            results_dir,
+            sailors_csv=sailors_csv,
+        )
+    )
 
     #
     # Winter, Penguins and Trophy Days.

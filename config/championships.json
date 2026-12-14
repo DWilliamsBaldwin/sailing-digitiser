@@ -33,6 +33,21 @@
       "discard_profile": "standard"
     }
   },
+  "wednesday": {
+    "start": "2027-04-01",
+    "end": "2027-10-31",
+    "race_type": "WEDS",
+    "day_of_week": "wednesday",
+    "overall_scoring_mode": "helm",
+    "fleet_scoring_mode": "helm",
+    "discard_profile": "standard",
+    "fleet_column": "Wed Fleet",
+    "fleet_codes": {
+      "gold": "G",
+      "silver": "S",
+      "bronze": "B"
+    }
+  },
   "fleets": {
     "albacore": [
       "ALBACORE"

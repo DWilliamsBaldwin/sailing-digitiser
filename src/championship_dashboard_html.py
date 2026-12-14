@@ -7,7 +7,7 @@ import pandas as pd
 import webbrowser
 
 ORDER = ('pursuit','handicap','women','junior','albacore','comet','enterprise','gp14','laser','menagerie','supernova','personal_handicap')
-NAMES = {'women':"Women's",'junior':'Junior','personal_handicap':'Personal Handicap','gp14':'GP14'}
+NAMES = {'women': "Women's",'junior': 'Junior','personal_handicap': 'Personal Handicap','gp14': 'GP14','gold': 'Gold Fleet','silver': 'Silver Fleet','bronze': 'Bronze Fleet'}
 SCORE = re.compile(r'^\(?([0-9]+)(?: (DNC|DNS|DNF|RET|DSQ))?\)?$')
 
 
@@ -50,9 +50,31 @@ def write_championship_dashboard_html(dashboard, output_path, logo_path='img/clu
         logo_html = '<img class="logo" alt="Club logo" src="data:'+mime+';base64,'+data+'">'
     navigation = []
     panels = []
-    for period in ('overall','spring','autumn','special'):
-        entries = dashboard.get('special',{}) if period=='special' else dashboard['periods'].get(period,{})
-        keys = list(entries) if period=='special' else [x for x in ORDER if x in entries or (x=='personal_handicap' and period=='overall')]
+    for period in ('overall','spring','autumn','wednesday','special'):
+        if period == 'special':
+            entries = dashboard.get('special', {})
+            keys = list(entries)
+
+        elif period == 'wednesday':
+            entries = dashboard.get('wednesday', {})
+            keys = [
+                'pursuit',
+                'gold',
+                'silver',
+                'bronze',
+            ]
+
+        else:
+            entries = dashboard['periods'].get(period, {})
+            keys = [
+                x for x in ORDER
+                if x in entries
+                or (
+                    x == 'personal_handicap'
+                    and period == 'overall'
+                )
+            ]
+
         buttons = []
         for key in keys:
             result = entries.get(key)

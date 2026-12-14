@@ -61,6 +61,7 @@ def archive_race_result(
     race_code = {
         "HANDICAP": "HAND",
         "PURSUIT": "PURS",
+        "WEDNESDAY PURSUIT": "WEDS",
     }.get(
         race_type,
         race_type,
@@ -186,10 +187,27 @@ def process_race(race_num):
         "(OCR/MANUAL): "
     ).strip().upper()
 
-    race_type = input(
-        "Race type "
-        "(HANDICAP/PURSUIT): "
-    ).strip().upper()
+    print("\nRace type:")
+    print("1 - Sunday Handicap")
+    print("2 - Sunday Pursuit")
+    print("3 - Wednesday Pursuit")
+
+    race_choice = input(
+        "\nSelect race type: "
+    ).strip()
+
+    race_types = {
+        "1": "HANDICAP",
+        "2": "PURSUIT",
+        "3": "WEDNESDAY PURSUIT",
+    }
+
+    if race_choice not in race_types:
+        raise ValueError(
+            f"Invalid race type selection: {race_choice}"
+        )
+
+    race_type = race_types[race_choice]
 
     while True:
         race_date_input = input(
@@ -328,7 +346,11 @@ def process_race(race_num):
             ]
         )
 
-    elif race_type == "PURSUIT":
+#    elif race_type == "PURSUIT":
+    elif race_type in (
+        "PURSUIT",
+        "WEDNESDAY PURSUIT",
+    ):
         print(
             "\nPreparing pursuit race results..."
         )
@@ -710,6 +732,7 @@ def compile_championship_dashboard():
         results_dir,
         eligibility,
         include_personal=False,
+        sailors_csv=sailors_file,
     )
 
     output = Path(

@@ -44,17 +44,17 @@ def build_fleet(sailors_df):
             boat_type = sailor["Class"]
 
             if boat_type.upper().startswith("ILCA"):
-            
+
                 print("\nSelect rig:")
-            
+
                 print("1/4 - ILCA 4")
                 print("2/6 - ILCA 6")
                 print("3/7 - ILCA 7")
-            
+
                 choice = input(
                     "Choice: "
                 ).strip()
-            
+
                 rig_lookup = {
                     "1": "ILCA 4",
                     "2": "ILCA 6",
@@ -63,7 +63,7 @@ def build_fleet(sailors_df):
                     "6": "ILCA 6",
                     "7": "ILCA 7",
                 }
-            
+
                 boat_type = rig_lookup.get(
                     choice,
                     "ILCA 7",
@@ -85,7 +85,7 @@ def build_fleet(sailors_df):
                 f"Crew: "
                 f"{sailor['Crew Name']}"
             )
-            
+
             print(
                 f"Class: "
                 f"{sailor['Class']}"
@@ -98,7 +98,7 @@ def build_fleet(sailors_df):
             ).strip().upper()
 
             if confirm == "Y":
-            
+
                 fleet.append(
                     {
                         "competitor_id": sailor["CompetitorID"],
@@ -108,21 +108,21 @@ def build_fleet(sailors_df):
                         "boat_type": boat_type,
                     }
                 )
-            
+
             else:
-            
+
                 helm = input(
                     "Correct helm: "
                 ).strip()
-            
+
                 crew = input(
                     "Correct crew: "
                 ).strip()
-            
+
                 boat_type = input(
                     "Correct class: "
                 ).strip()
-            
+
                 fleet.append(
                     {
                         "competitor_id": sailor["CompetitorID"],
@@ -138,25 +138,25 @@ def build_fleet(sailors_df):
             print(
                 "\nSail number not found."
             )
-        
+
             add_manual = input(
                 "Add sailor manually? "
                 "(Y/N): "
             ).strip().upper()
-        
+
             if add_manual == "Y":
                 helm = input(
                     "Helm: "
                 ).strip()
-        
+
                 crew = input(
                     "Crew (blank if none): "
                 ).strip()
-        
+
                 boat_type = input(
                     "Class: "
                 ).strip()
-        
+
                 # Leave this blank for now.
                 # build_race_workbook.py will assign the next
                 # available WFSC CompetitorID if UPDATE_SAILOR
@@ -172,9 +172,9 @@ def build_fleet(sailors_df):
                 )
 
     print("\n=== FLEET ===\n")
-    
+
     for sailor in fleet:
-    
+
         print(
             f"{sailor['sail_number']} "
             f"{sailor['helm']} "
@@ -207,7 +207,11 @@ def enter_results(
         #
         # PURSUIT
         #
-        if race_type == "PURSUIT":
+#        if race_type == "PURSUIT":
+        if race_type in (
+            "PURSUIT",
+            "WEDNESDAY PURSUIT",
+        ):
 
             result = input(
                 "Finishing position "
