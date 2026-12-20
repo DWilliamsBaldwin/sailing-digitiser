@@ -18,13 +18,13 @@
   },
   "periods": {
     "overall": {
-      "start": "2027-04-01",
+      "start": "2027-03-28",
       "end": "2027-10-31",
       "discard_profile": "standard"
     },
     "spring": {
-      "start": "2027-04-01",
-      "end": "2027-06-30",
+      "start": "2027-03-28",
+      "end": "2027-05-30",
       "discard_profile": "standard"
     },
     "autumn": {
@@ -35,7 +35,7 @@
   },
   "wednesday": {
     "start": "2027-04-01",
-    "end": "2027-10-31",
+    "end": "2027-09-30",
     "race_type": "WEDS",
     "day_of_week": "wednesday",
     "overall_scoring_mode": "helm",
@@ -78,31 +78,61 @@
     "junior": "Junior_Eligible"
   },
   "special_competitions": {
-    "winter": {
-      "title": "Winter Series",
-      "start": "2026-11-01",
-      "end": "2026-12-31",
-      "race_type": "HAND",
-      "discard_profile": "standard"
-    },
     "penguins": {
       "title": "Penguins",
-      "start": "2027-01-01",
-      "end": "2027-03-31",
+      "start": "2026-12-27",
+      "end": "2027-03-14",
       "race_type": "PURS",
       "discard_profile": "standard"
+    },
+    "force8": {
+      "title": "Force 8 Trophy Day",
+      "race_type": "HAND",
+      "dates": ["2027-03-21"],
+      "discard_profile": "trophy_day"
     },
     "handicap_trophy": {
       "title": "Handicap Trophy Day",
       "race_type": "HAND",
-      "dates": [],
+      "dates": ["2027-06-20"],
       "discard_profile": "trophy_day"
     },
     "pursuit_trophy": {
       "title": "Pursuit Trophy Day",
       "race_type": "PURS",
-      "dates": [],
+      "dates": ["2027-10-03"],
       "discard_profile": "trophy_day"
-    }
+    },
+    "porter_cup": {
+      "title": "Porter Cup Day",
+      "race_type": "HAND",
+      "dates": ["2027-10-17"],
+      "discard_profile": "trophy_day"
+    },
+    "winter": {
+      "title": "Winter Series",
+      "race_type": "HAND",
+      "start": "2027-11-01",
+      "end": "2027-12-25",
+      "discard_profile": "standard"
   }
+},
+"opens": {
+  "border_counties": {
+    "title": "Border Counties Midweek Sailing",
+    "date": "2027-05-11"
+  },
+  "nwyjt": {
+    "title": "NWYJT Series Event",
+    "date": "2027-07-10"
+  },
+  "ilca_open": {
+    "title": "ILCA Class Open Event",
+    "date": "2027-09-18"
+  },
+  "comet_streaker_open": {
+    "title": "Comet & Streaker Class Open Event",
+    "date": "2027-10-09"
+  }
+}
 }

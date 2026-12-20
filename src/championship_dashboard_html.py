@@ -50,13 +50,76 @@ def write_championship_dashboard_html(dashboard, output_path, logo_path='img/clu
         logo_html = '<img class="logo" alt="Club logo" src="data:'+mime+';base64,'+data+'">'
     navigation = []
     panels = []
-    for period in ('overall','spring','autumn','wednesday','special'):
+
+    for period in (
+        'overall',
+        'spring',
+        'autumn',
+        'wednesday',
+        'special',
+        'opens',
+    ):
+
+        if period == 'opens':
+
+            entries = dashboard.get('opens', {})
+
+            keys = sorted(
+                entries,
+                key=lambda key: entries[key].get(
+                    'date', '9999-12-31'
+                ),
+            )
+
+            buttons = []
+
+            for key in keys:
+                title = entries[key].get(
+                    'title',
+                    label(key),
+                )
+
+                buttons.append(
+                    '<button disabled title="'
+                    + html.escape(
+                        entries[key].get('date', ''),
+                        quote=True,
+                    )
+                    + '">'
+                    + html.escape(title)
+                    + '</button>'
+                )
+
+            navigation.append(
+                '<div class="nav-row">'
+                '<strong>Opens</strong>'
+                '<div class="buttons">'
+                + ''.join(buttons)
+                + '</div></div>'
+            )
+
+            continue
+
         if period == 'special':
+
             entries = dashboard.get('special', {})
-            keys = list(entries)
+
+            config_order = dashboard.get(
+                'special_order', {}
+            )
+
+            keys = sorted(
+                entries,
+                key=lambda key: config_order.get(
+                    key,
+                    '9999-12-31',
+                ),
+            )
 
         elif period == 'wednesday':
+
             entries = dashboard.get('wednesday', {})
+
             keys = [
                 'pursuit',
                 'gold',
@@ -65,7 +128,11 @@ def write_championship_dashboard_html(dashboard, output_path, logo_path='img/clu
             ]
 
         else:
-            entries = dashboard['periods'].get(period, {})
+
+            entries = dashboard[
+                'periods'
+            ].get(period, {})
+
             keys = [
                 x for x in ORDER
                 if x in entries
@@ -76,30 +143,143 @@ def write_championship_dashboard_html(dashboard, output_path, logo_path='img/clu
             ]
 
         buttons = []
+
         for key in keys:
+
             result = entries.get(key)
-            title = result.get('title',label(key)) if result else label(key)
-            ident = period+'-'+key
+
+            title = (
+                result.get('title', label(key))
+                if result
+                else label(key)
+            )
+
+            ident = period + '-' + key
+
             if result is None:
-                buttons.append('<button disabled>'+html.escape(title)+'</button>')
+
+                buttons.append(
+                    '<button disabled>'
+                    + html.escape(title)
+                    + '</button>'
+                )
+
                 continue
-            if result.get('status') in ('no_results','not_configured'):
-                buttons.append('<button disabled>'+html.escape(title)+'</button>')
+
+            if result.get('status') in (
+                'no_results',
+                'not_configured',
+            ):
+
+                buttons.append(
+                    '<button disabled>'
+                    + html.escape(title)
+                    + '</button>'
+                )
+
             else:
-                buttons.append('<button data-target="'+ident+'">'+html.escape(title)+'</button>')
-            status = result.get('status','compiled')
-            if status!='compiled':
-                content = '<p>'+('Not configured yet.' if status=='not_configured' else 'No results available for the configured dates.')+'</p>'
+
+                buttons.append(
+                    '<button data-target="'
+                    + ident
+                    + '">'
+                    + html.escape(title)
+                    + '</button>'
+                )
+
+            status = result.get(
+                'status',
+                'compiled',
+            )
+
+            if status != 'compiled':
+
+                content = (
+                    '<p>'
+                    + (
+                        'Not configured yet.'
+                        if status == 'not_configured'
+                        else
+                        'No results available for '
+                        'the configured dates.'
+                    )
+                    + '</p>'
+                )
+
             else:
+
                 summary = result['summary']
-                detail = ' | '.join(k.title()+': '+str(summary[k]) for k in ('races','entries','discards') if k in summary)
-                content = '<p class="details">'+html.escape(detail)+'</p><div class="scroll">'+table_html(result['standings'])+'</div>'
-                if key=='personal_handicap' and 'ledger' in result and 'current_pys' in result:
-                    from personal_handicap import build_current_py_table
-                    current = build_current_py_table(result['ledger'],result['current_pys'])
-                    content += '<h2>Current Personal PY</h2><div class="scroll">'+table_html(current,False)+'</div>'
-            panels.append('<section class="panel" id="'+ident+'" hidden><h2>'+html.escape(period.title()+' | '+title)+'</h2>'+content+'</section>')
-        navigation.append('<div class="nav-row"><strong>'+('Other' if period=='special' else period.title())+'</strong><div class="buttons">'+''.join(buttons)+'</div></div>')
+
+                detail = ' | '.join(
+                    k.title() + ': ' + str(summary[k])
+                    for k in (
+                        'races',
+                        'entries',
+                        'discards',
+                    )
+                    if k in summary
+                )
+
+                content = (
+                    '<p class="details">'
+                    + html.escape(detail)
+                    + '</p><div class="scroll">'
+                    + table_html(
+                        result['standings']
+                    )
+                    + '</div>'
+                )
+
+                if (
+                    key == 'personal_handicap'
+                    and 'ledger' in result
+                    and 'current_pys' in result
+                ):
+
+                    from personal_handicap import (
+                        build_current_py_table,
+                    )
+
+                    current = build_current_py_table(
+                        result['ledger'],
+                        result['current_pys'],
+                    )
+
+                    content += (
+                        '<h2>Current Personal PY</h2>'
+                        '<div class="scroll">'
+                        + table_html(current, False)
+                        + '</div>'
+                    )
+
+            panels.append(
+                '<section class="panel" id="'
+                + ident
+                + '" hidden><h2>'
+                + html.escape(
+                    period.title() + ' | ' + title
+                )
+                + '</h2>'
+                + content
+                + '</section>'
+            )
+
+        row_title = (
+            'Other'
+            if period == 'special'
+            else period.title()
+        )
+
+        navigation.append(
+            '<div class="nav-row">'
+            '<strong>'
+            + row_title
+            + '</strong>'
+            '<div class="buttons">'
+            + ''.join(buttons)
+            + '</div></div>'
+        )
+
     css = """
     body{font-family:Arial,sans-serif;margin:30px;color:#243242}header{display:flex;justify-content:space-between;align-items:flex-start}
     .logo{width:120px}.nav-row{display:flex;gap:12px;border-bottom:1px solid #ddd;padding:8px 0}.nav-row strong{min-width:70px;padding-top:7px}

@@ -293,10 +293,11 @@ def calculate_discards(
         rule = profile.get("rule")
 
         if rule == "floor_one_third":
+
             if races_sailed < 3:
                 return 0
 
-        return (races_sailed + 1) // 3
+            return (races_sailed + 1) // 3
 
         raise ValueError(
             f"Unknown discard formula: {rule}"
@@ -1629,7 +1630,30 @@ def build_championship_dashboard(
         "periods": {},
         "wednesday": {},
         "special": {},
+        "opens": config.get("opens", {}),
     }
+
+    #
+    # Chronological ordering of special competitions.
+    #
+    dashboard["special_order"] = {}
+
+    for key, competition in config.get(
+        "special_competitions", {}
+    ).items():
+
+        dates = competition.get("dates")
+
+        if dates:
+            sort_date = min(dates)
+        else:
+            sort_date = competition.get(
+                "start",
+                "9999-12-31",
+            )
+
+        dashboard["special_order"][key] = sort_date
+
 
     #
     # Overall, Spring and Autumn.
