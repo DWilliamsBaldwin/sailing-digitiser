@@ -37,9 +37,42 @@ def build_fleet(sailors_df):
             sailors_df["Sail No"] == sail
         ]
 
-        if len(matches) == 1:
+        if len(matches) >= 1:
 
-            sailor = matches.iloc[0]
+            if len(matches) == 1:
+                sailor = matches.iloc[0]
+
+            else:
+                print(
+                    f"\nFound {len(matches)} registrations "
+                    f"for sail number {sail}:"
+                )
+
+                for index, (_, candidate) in enumerate(
+                    matches.iterrows(),
+                    start=1,
+                ):
+                    print(
+                        f"{index} - "
+                        f"{candidate['CompetitorID']} | "
+                        f"{candidate['Class']} | "
+                        f"{candidate['Helm Name']}"
+                    )
+
+                choice = input(
+                    "\nSelect registration number: "
+                ).strip()
+
+                if (
+                    not choice.isdigit()
+                    or not 1 <= int(choice) <= len(matches)
+                ):
+                    print("Invalid selection. Sailor not added.")
+                    continue
+
+                sailor = matches.iloc[int(choice) - 1]
+
+
 
             boat_type = sailor["Class"]
 

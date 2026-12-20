@@ -293,8 +293,10 @@ def calculate_discards(
         rule = profile.get("rule")
 
         if rule == "floor_one_third":
+            if races_sailed < 3:
+                return 0
 
-            return races_sailed // 3
+        return (races_sailed + 1) // 3
 
         raise ValueError(
             f"Unknown discard formula: {rule}"

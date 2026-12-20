@@ -95,6 +95,12 @@ def load_all_races(
 ):
     races = []
 
+    helm_lookup = (
+        load_series_helm_lookup()
+        if scoring_mode == "helm"
+        else {}
+    )
+
     for i, path in enumerate(
         race_files,
         start=1,
@@ -106,11 +112,14 @@ def load_all_races(
 
         if scoring_mode == "helm":
 
-            race["helm_key"] = (
-                race["helm"]
-                .apply(
-                    normalise_helm_name
-                )
+            race["helm_key"] = race.apply(
+                lambda row: helm_lookup.get(
+                    str(row["competitor_id"]).strip(),
+                    normalise_helm_name(
+                        row["helm"]
+                    ),
+                ),
+                axis=1,
             )
 
             if (
@@ -230,9 +239,18 @@ def apply_series_dnc(
 
 
 def get_discard_count(
-    race_count
+    race_count,
 ):
-    return race_count // 3
+    """
+    WFSC standard discard profile.
+
+    No discards for fewer than three races.
+    Thereafter use floor((races + 1) / 3).
+    """
+    if race_count < 3:
+        return 0
+
+    return (race_count + 1) // 3
 
 def build_first_metadata(
     race_list,
@@ -305,6 +323,46 @@ def normalise_helm_name(value):
         str(value).strip().split()
     ).casefold()
 
+def load_series_helm_lookup(
+    csv_path="data/reference/multi_boat_helms.csv",
+):
+    """
+    Resolve multiple CompetitorIDs to one helm identity.
+    """
+    path = Path(csv_path)
+
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Multi-boat mapping not found: {path}"
+        )
+
+    df = pd.read_csv(
+        path,
+        dtype=str,
+    ).fillna("")
+
+    lookup = {}
+
+    for _, row in df.iterrows():
+
+        primary = str(
+            row["CompetitorID1"]
+        ).strip()
+
+        for column in (
+            "CompetitorID1",
+            "CompetitorID2",
+            "CompetitorID3",
+        ):
+
+            competitor_id = str(
+                row.get(column, "")
+            ).strip()
+
+            if competitor_id:
+                lookup[competitor_id] = primary
+
+    return lookup
 
 def get_discard_indices(
     race_scores,
